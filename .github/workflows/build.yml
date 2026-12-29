@@ -1,0 +1,38 @@
+name: Build FilzaJailed27
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    env:
+      THEOS: ${{ github.workspace }}/.theos_toolchain
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dpkg
+        run: brew install dpkg
+
+      - name: Setup Theos & patched iOS SDK
+        run: |
+          git clone --depth 1 --recursive https://github.com/theos/theos.git "$THEOS"
+          git clone --depth 1 https://github.com/theos/sdks.git "$THEOS/sdks"
+
+      - name: Build tweak (dylib & deb)
+        run: |
+          make clean || true
+          make package FINALPACKAGE=1
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: FilzaApplySandboxExt
+          path: |
+            .theos/obj/FilzaApplySandboxExt.dylib
+            packages/*.deb
+          if-no-files-found: warn
